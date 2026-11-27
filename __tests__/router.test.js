@@ -208,3 +208,172 @@ describe('Prefix tree', () => {
     expect(customRouter.serve('/pages/page_999').handler).toEqual({ body: 999 });
   });
 });
+describe('HTTP methods', () => {
+  const httpRouter = createRouter([
+    {
+      path: '/courses',
+      method: 'GET',
+      handler: { body: 'courses' },
+    },
+    {
+      path: '/courses',
+      method: 'POST',
+      handler: { body: 'created' },
+    },
+    {
+      path: '/courses/:id',
+      method: 'GET',
+      handler: { body: 'course' },
+    },
+    {
+      path: '/courses/:id',
+      method: 'PUT',
+      handler: { body: 'updated' },
+    },
+    {
+      path: '/courses/:id',
+      method: 'DELETE',
+      handler: { body: 'deleted' },
+    },
+    {
+      path: '/about',
+      handler: { body: 'about' },
+    },
+  ]);
+
+  test('matches a GET request', () => {
+    expect(
+      httpRouter.serve({
+        path: '/courses',
+        method: 'GET',
+      }),
+    ).toEqual({
+      path: '/courses',
+      method: 'GET',
+      handler: { body: 'courses' },
+      params: {},
+    });
+  });
+
+  test('matches a POST request', () => {
+    expect(
+      httpRouter.serve({
+        path: '/courses',
+        method: 'POST',
+      }),
+    ).toEqual({
+      path: '/courses',
+      method: 'POST',
+      handler: { body: 'created' },
+      params: {},
+    });
+  });
+
+  test('matches a PUT request with parameters', () => {
+    expect(
+      httpRouter.serve({
+        path: '/courses/42',
+        method: 'PUT',
+      }),
+    ).toEqual({
+      path: '/courses/42',
+      method: 'PUT',
+      handler: { body: 'updated' },
+      params: { id: '42' },
+    });
+  });
+
+  test('matches a DELETE request with parameters', () => {
+    expect(
+      httpRouter.serve({
+        path: '/courses/42',
+        method: 'DELETE',
+      }),
+    ).toEqual({
+      path: '/courses/42',
+      method: 'DELETE',
+      handler: { body: 'deleted' },
+      params: { id: '42' },
+    });
+  });
+
+  test('uses GET as the default route method', () => {
+    expect(
+      httpRouter.serve({
+        path: '/about',
+        method: 'GET',
+      }),
+    ).toEqual({
+      path: '/about',
+      method: 'GET',
+      handler: { body: 'about' },
+      params: {},
+    });
+  });
+
+  test('uses GET as the default request method', () => {
+    expect(
+      httpRouter.serve({
+        path: '/courses',
+      }),
+    ).toEqual({
+      path: '/courses',
+      method: 'GET',
+      handler: { body: 'courses' },
+      params: {},
+    });
+  });
+
+  test('throws for an unsupported method', () => {
+    expect(() =>
+      httpRouter.serve({
+        path: '/courses',
+        method: 'DELETE',
+      }),
+    ).toThrow();
+  });
+
+  test('throws for an unknown path', () => {
+    expect(() =>
+      httpRouter.serve({
+        path: '/unknown',
+        method: 'GET',
+      }),
+    ).toThrow();
+  });
+
+  test('supports legacy string requests', () => {
+    expect(httpRouter.serve('/courses')).toEqual({
+      path: '/courses',
+      handler: { body: 'courses' },
+      params: {},
+    });
+  });
+
+  test('matches an alternative branch by method', () => {
+    const customRouter = createRouter([
+      {
+        path: '/users/admin',
+        method: 'GET',
+        handler: { body: 'admin' },
+      },
+      {
+        path: '/users/:id',
+        method: 'DELETE',
+        handler: { body: 'deleted' },
+      },
+    ]);
+
+    expect(
+      customRouter.serve({
+        path: '/users/admin',
+        method: 'DELETE',
+      }),
+    ).toEqual({
+      path: '/users/admin',
+      method: 'DELETE',
+      handler: { body: 'deleted' },
+      params: { id: 'admin' },
+    });
+  });
+});

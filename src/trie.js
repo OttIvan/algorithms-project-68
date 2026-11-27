@@ -32,6 +32,7 @@ export const buildTree = (routes) => {
 
     node.routes.push({
       handler: route.handler,
+      method: route.method ?? 'GET',
       paramNames,
       index,
     });
@@ -40,13 +41,17 @@ export const buildTree = (routes) => {
   return root;
 };
 
-export const findRoute = (root, path) => {
+export const findRoute = (root, path, method) => {
   const segments = splitPath(path);
   let bestMatch = null;
 
   const walk = (node, position, values) => {
     if (position === segments.length) {
       for (const route of node.routes) {
+        if (route.method !== method) {
+          continue;
+        }
+
         if (!bestMatch || route.index < bestMatch.route.index) {
           bestMatch = { route, values };
         }
