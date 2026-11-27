@@ -127,3 +127,84 @@ describe('Dynamic routes', () => {
     expect(() => customRouter.serve('/fileXjson')).toThrow();
   });
 });
+describe('Prefix tree', () => {
+  test('supports routes with a shared prefix', () => {
+    expect(router.serve('/courses').handler).toEqual({
+      body: 'courses',
+    });
+
+    expect(router.serve('/courses/basics').handler).toEqual({
+      body: 'basics',
+    });
+  });
+
+  test('rejects an intermediate tree node', () => {
+    expect(() => router.serve('/courses/js/exercises')).toThrow();
+  });
+
+  test('supports different parameter names', () => {
+    const customRouter = createRouter([
+      {
+        path: '/users/:id/profile',
+        handler: { body: 'profile' },
+      },
+      {
+        path: '/users/:name/settings',
+        handler: { body: 'settings' },
+      },
+    ]);
+
+    expect(customRouter.serve('/users/42/profile').params).toEqual({ id: '42' });
+
+    expect(customRouter.serve('/users/john/settings').params).toEqual({ name: 'john' });
+  });
+
+  test('preserves the original route order', () => {
+    const customRouter = createRouter([
+      {
+        path: '/users/:id',
+        handler: { body: 'dynamic' },
+      },
+      {
+        path: '/users/admin',
+        handler: { body: 'static' },
+      },
+    ]);
+
+    expect(customRouter.serve('/users/admin')).toEqual({
+      path: '/users/admin',
+      handler: { body: 'dynamic' },
+      params: { id: 'admin' },
+    });
+  });
+
+  test('finds an alternative matching branch', () => {
+    const customRouter = createRouter([
+      {
+        path: '/users/admin/settings',
+        handler: { body: 'settings' },
+      },
+      {
+        path: '/users/:id/profile',
+        handler: { body: 'profile' },
+      },
+    ]);
+
+    expect(customRouter.serve('/users/admin/profile')).toEqual({
+      path: '/users/admin/profile',
+      handler: { body: 'profile' },
+      params: { id: 'admin' },
+    });
+  });
+
+  test('handles a large number of routes', () => {
+    const manyRoutes = Array.from({ length: 1000 }, (_, index) => ({
+      path: `/pages/page_${index}`,
+      handler: { body: index },
+    }));
+
+    const customRouter = createRouter(manyRoutes);
+
+    expect(customRouter.serve('/pages/page_999').handler).toEqual({ body: 999 });
+  });
+});

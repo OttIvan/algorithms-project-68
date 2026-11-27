@@ -1,49 +1,24 @@
-const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-const compileRoute = (route) => {
-  const paramNames = [];
-
-  const pattern = route.path
-    .split('/')
-    .map((segment) => {
-      if (segment.startsWith(':')) {
-        paramNames.push(segment.slice(1));
-
-        return '(\\w+)';
-      }
-
-      return escapeRegex(segment);
-    })
-    .join('/');
-
-  return {
-    ...route,
-    regex: new RegExp(`^${pattern}$`),
-    paramNames,
-  };
-};
+import { buildTree, findRoute } from './trie.js';
 
 export default function createRouter(routes) {
-  const compiledRoutes = routes.map(compileRoute);
+  const tree = buildTree(routes);
 
   const serve = (path) => {
-    for (const route of compiledRoutes) {
-      const match = path.match(route.regex);
+    const match = findRoute(tree, path);
 
-      if (match) {
-        const params = Object.fromEntries(
-          route.paramNames.map((name, index) => [name, match[index + 1]]),
-        );
-
-        return {
-          path,
-          handler: route.handler,
-          params,
-        };
-      }
+    if (!match) {
+      throw new Error(`Route not found: ${path}`);
     }
 
-    throw new Error(`Route not found: ${path}`);
+    const { route, values } = match;
+
+    const params = Object.fromEntries(route.paramNames.map((name, index) => [name, values[index]]));
+
+    return {
+      path,
+      handler: route.handler,
+      params,
+    };
   };
 
   return { serve };
