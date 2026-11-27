@@ -1,7 +1,8 @@
-const DYNAMIC_SEGMENT = Symbol('dynamic');
+const DEFAULT_CONSTRAINT = '\\w+';
 
 const createNode = () => ({
   children: new Map(),
+  dynamicChildren: new Map(),
   routes: [],
 });
 
@@ -15,19 +16,28 @@ export const buildTree = (routes) => {
     const paramNames = [];
 
     for (const segment of splitPath(route.path)) {
-      const isDynamic = segment.startsWith(':');
+      if (segment.startsWith(':')) {
+        const name = segment.slice(1);
 
-      const key = isDynamic ? DYNAMIC_SEGMENT : segment;
+        const constraint = route.constraints?.[name] ?? DEFAULT_CONSTRAINT;
 
-      if (isDynamic) {
-        paramNames.push(segment.slice(1));
+        paramNames.push(name);
+
+        if (!node.dynamicChildren.has(constraint)) {
+          node.dynamicChildren.set(constraint, {
+            regex: new RegExp(`^(?:${constraint})$`),
+            node: createNode(),
+          });
+        }
+
+        node = node.dynamicChildren.get(constraint).node;
+      } else {
+        if (!node.children.has(segment)) {
+          node.children.set(segment, createNode());
+        }
+
+        node = node.children.get(segment);
       }
-
-      if (!node.children.has(key)) {
-        node.children.set(key, createNode());
-      }
-
-      node = node.children.get(key);
     }
 
     node.routes.push({
@@ -67,10 +77,10 @@ export const findRoute = (root, path, method) => {
       walk(staticChild, position + 1, values);
     }
 
-    const dynamicChild = node.children.get(DYNAMIC_SEGMENT);
-
-    if (dynamicChild && /^\w+$/.test(segment)) {
-      walk(dynamicChild, position + 1, [...values, segment]);
+    for (const dynamicChild of node.dynamicChildren.values()) {
+      if (dynamicChild.regex.test(segment)) {
+        walk(dynamicChild.node, position + 1, [...values, segment]);
+      }
     }
   };
 

@@ -377,3 +377,217 @@ describe('HTTP methods', () => {
     });
   });
 });
+describe('Route constraints', () => {
+  const constrainedRouter = createRouter([
+    {
+      path: '/courses/:course_id/exercises/:id',
+      handler: { body: 'exercise' },
+      constraints: {
+        id: '\\d+',
+        course_id: '^[a-z]+$',
+      },
+    },
+    {
+      path: '/users/:id',
+      handler: { body: 'user by id' },
+      constraints: { id: '\\d+' },
+    },
+    {
+      path: '/users/:name',
+      handler: { body: 'user by name' },
+      constraints: { name: '[a-z]+' },
+    },
+    {
+      path: '/posts/:slug',
+      handler: { body: 'post' },
+      constraints: { slug: '[a-z-]+' },
+    },
+    {
+      path: '/archive/:year',
+      handler: { body: 'archive' },
+      constraints: { year: '\\d{4}' },
+    },
+  ]);
+
+  test('matches a numeric constraint', () => {
+    expect(
+      constrainedRouter.serve({
+        path: '/users/42',
+      }),
+    ).toEqual({
+      path: '/users/42',
+      method: 'GET',
+      handler: { body: 'user by id' },
+      params: { id: '42' },
+    });
+  });
+
+  test('matches multiple constraints', () => {
+    expect(
+      constrainedRouter.serve({
+        path: '/courses/js/exercises/1',
+      }),
+    ).toEqual({
+      path: '/courses/js/exercises/1',
+      method: 'GET',
+      handler: { body: 'exercise' },
+      params: {
+        course_id: 'js',
+        id: '1',
+      },
+    });
+  });
+
+  test('rejects an invalid numeric parameter', () => {
+    expect(() =>
+      constrainedRouter.serve({
+        path: '/courses/js/exercises/abc',
+      }),
+    ).toThrow();
+  });
+
+  test('rejects an invalid alphabetic parameter', () => {
+    expect(() =>
+      constrainedRouter.serve({
+        path: '/courses/JS42/exercises/1',
+      }),
+    ).toThrow();
+  });
+
+  test('selects a route by its constraint', () => {
+    expect(
+      constrainedRouter.serve({
+        path: '/users/john',
+      }),
+    ).toEqual({
+      path: '/users/john',
+      method: 'GET',
+      handler: { body: 'user by name' },
+      params: { name: 'john' },
+    });
+  });
+
+  test('requires the entire segment to match', () => {
+    expect(() =>
+      constrainedRouter.serve({
+        path: '/users/42abc',
+      }),
+    ).toThrow();
+  });
+
+  test('supports custom characters in parameters', () => {
+    expect(
+      constrainedRouter.serve({
+        path: '/posts/php-trees',
+      }),
+    ).toEqual({
+      path: '/posts/php-trees',
+      method: 'GET',
+      handler: { body: 'post' },
+      params: { slug: 'php-trees' },
+    });
+  });
+
+  test('supports fixed-length constraints', () => {
+    expect(
+      constrainedRouter.serve({
+        path: '/archive/2026',
+      }).params,
+    ).toEqual({ year: '2026' });
+
+    expect(() =>
+      constrainedRouter.serve({
+        path: '/archive/26',
+      }),
+    ).toThrow();
+  });
+
+  test('uses default constraints for other parameters', () => {
+    const customRouter = createRouter([
+      {
+        path: '/courses/:name/exercises/:id',
+        handler: { body: 'exercise' },
+        constraints: { id: '\\d+' },
+      },
+    ]);
+
+    expect(
+      customRouter.serve({
+        path: '/courses/php_trees/exercises/42',
+      }).params,
+    ).toEqual({
+      name: 'php_trees',
+      id: '42',
+    });
+  });
+
+  test('supports constraints with HTTP methods', () => {
+    const customRouter = createRouter([
+      {
+        path: '/users/:id',
+        method: 'PUT',
+        handler: { body: 'updated' },
+        constraints: { id: '\\d+' },
+      },
+    ]);
+
+    expect(
+      customRouter.serve({
+        path: '/users/42',
+        method: 'PUT',
+      }),
+    ).toEqual({
+      path: '/users/42',
+      method: 'PUT',
+      handler: { body: 'updated' },
+      params: { id: '42' },
+    });
+
+    expect(() =>
+      customRouter.serve({
+        path: '/users/abc',
+        method: 'PUT',
+      }),
+    ).toThrow();
+  });
+
+  test('preserves route order with overlapping constraints', () => {
+    const customRouter = createRouter([
+      {
+        path: '/users/:id',
+        handler: { body: 'first' },
+        constraints: { id: '\\d+' },
+      },
+      {
+        path: '/users/:value',
+        handler: { body: 'second' },
+      },
+    ]);
+
+    expect(
+      customRouter.serve({
+        path: '/users/42',
+      }).handler,
+    ).toEqual({ body: 'first' });
+  });
+
+  test('finds alternative branches with constraints', () => {
+    const customRouter = createRouter([
+      {
+        path: '/users/:id/profile',
+        handler: { body: 'profile' },
+        constraints: { id: '\\d+' },
+      },
+      {
+        path: '/users/:value/settings',
+        handler: { body: 'settings' },
+      },
+    ]);
+
+    expect(
+      customRouter.serve({
+        path: '/users/42/settings',
+      }).handler,
+    ).toEqual({ body: 'settings' });
+  });
+});
