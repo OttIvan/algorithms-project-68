@@ -1,0 +1,31 @@
+{
+  "name": "@hexlet/code",
+  "version": "1.0.0",
+  "description": "Tree-based router library",
+  "keywords": [],
+  "homepage": "https://github.com/OttIvan/algorithms-project-68#readme",
+  "bugs": {
+    "url": "https://github.com/OttIvan/algorithms-project-68/issues"
+  },
+  "license": "ISC",
+  "author": "",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OttIvan/algorithms-project-68.git"
+  },
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "lint": "oxlint && oxfmt --check",
+    "lint:fix": "oxfmt && oxlint --fix"
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "^5.1.2",
+    "oxfmt": "^0.80.0",
+    "oxlint": "^1.95.0",
+    "vitest": "^5.1.2"
+  }
+}
