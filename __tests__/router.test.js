@@ -482,12 +482,26 @@ describe('Route constraints', () => {
     });
   });
 
-  test('requires the entire segment to match', () => {
+  test('supports explicitly anchored constraints', () => {
+    const customRouter = createRouter([
+      {
+        path: '/users/:id',
+        handler: { body: 'user' },
+        constraints: { id: '^\\d+$' },
+      },
+    ]);
+
     expect(() =>
-      constrainedRouter.serve({
+      customRouter.serve({
         path: '/users/42abc',
       }),
     ).toThrow();
+
+    expect(
+      customRouter.serve({
+        path: '/users/42',
+      }).params,
+    ).toEqual({ id: '42' });
   });
 
   test('supports custom characters in parameters', () => {
@@ -693,5 +707,70 @@ describe('Public API', () => {
         method: 'POST',
       }),
     ).toThrow();
+  });
+});
+describe('Hexlet acceptance tests', () => {
+  const officialRoutes = [
+    {
+      method: 'POST',
+      path: 'users/long/:id',
+      handler: { body: 'handler1' },
+      constraints: { id: '\\d+' },
+    },
+    {
+      path: 'users/long/:way',
+      handler: { body: 'handler2' },
+      constraints: { way: '[a-z]' },
+    },
+    {
+      path: 'users/long/way/:name',
+      handler: { body: 'handler3' },
+      constraints: { name: '[a-z]+' },
+    },
+    {
+      path: 'api/:id/:name/risc-v',
+      handler: { body: 'handler4' },
+      constraints: {
+        id: '.',
+        name: '^[a-z]+$',
+      },
+    },
+    {
+      method: 'PUT',
+      path: 'api/:id/:uid',
+      handler: { body: 'handler5' },
+    },
+    {
+      path: 'api/to/Japan/',
+      handler: { body: 'handler6' },
+    },
+    {
+      path: '/',
+      handler: { body: 'root' },
+    },
+    {
+      path: '/courses/:course_id/exercises/:id',
+      handler: { body: 'exercise!' },
+      constraints: {
+        id: '\\d+',
+        course_id: '^[a-z]+$',
+      },
+    },
+  ];
+
+  test.each([
+    [{ path: 'users/long/1', method: 'POST' }, { params: { id: '1' } }, 'handler1'],
+    [{ path: 'users/long/a' }, { params: { way: 'a' } }, 'handler2'],
+    [{ path: 'users/long/way/to' }, { params: { name: 'to' } }, 'handler3'],
+    [{ path: 'api/id/names/risc-v' }, { params: { id: 'id', name: 'names' } }, 'handler4'],
+    [{ path: 'api/v1/Risc/', method: 'PUT' }, { params: { id: 'v1', uid: 'Risc' } }, 'handler5'],
+    [{ path: 'api/to/Japan/' }, { params: {} }, 'handler6'],
+    [{ path: '/' }, { params: {} }, 'root'],
+    [{ path: '/courses/js/exercises/1' }, { params: { id: '1', course_id: 'js' } }, 'exercise!'],
+  ])('matches official route %j', (request, expected, handler) => {
+    const result = createRouter(officialRoutes, request);
+
+    expect(result).toMatchObject(expected);
+    expect(result.handler.body).toEqual(handler);
   });
 });

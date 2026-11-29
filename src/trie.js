@@ -1,4 +1,4 @@
-const DEFAULT_CONSTRAINT = '\\w+';
+const DEFAULT_CONSTRAINT = '^\\w+$';
 
 const createNode = () => ({
   children: new Map(),
@@ -25,7 +25,7 @@ export const buildTree = (routes) => {
 
         if (!node.dynamicChildren.has(constraint)) {
           node.dynamicChildren.set(constraint, {
-            regex: new RegExp(`^(?:${constraint})$`),
+            regex: new RegExp(constraint),
             node: createNode(),
           });
         }
