@@ -99,7 +99,22 @@ describe('Dynamic routes', () => {
   });
 
   test('does not match an empty parameter', () => {
-    expect(() => router.serve('/courses/')).toThrow();
+    const customRouter = createRouter([
+      {
+        path: '/courses/:id',
+        handler: { body: 'course' },
+      },
+    ]);
+
+    expect(() => customRouter.serve('/courses/')).toThrow();
+  });
+
+  test('matches a static route with a trailing slash', () => {
+    expect(router.serve('/courses/')).toEqual({
+      path: '/courses/',
+      handler: { body: 'courses' },
+      params: {},
+    });
   });
 
   test('does not match extra path segments', () => {
@@ -589,5 +604,94 @@ describe('Route constraints', () => {
         path: '/users/42/settings',
       }).handler,
     ).toEqual({ body: 'settings' });
+  });
+});
+describe('Path normalization', () => {
+  const customRouter = createRouter([
+    {
+      path: '/users/long/:id',
+      method: 'POST',
+      handler: { body: 'handler1' },
+      constraints: { id: '\\d+' },
+    },
+    {
+      path: '/api/:id/:uid',
+      method: 'PUT',
+      handler: { body: 'handler5' },
+    },
+  ]);
+
+  test('supports a path without a leading slash', () => {
+    expect(
+      customRouter.serve({
+        path: 'users/long/1',
+        method: 'POST',
+      }),
+    ).toEqual({
+      path: 'users/long/1',
+      method: 'POST',
+      handler: { body: 'handler1' },
+      params: { id: '1' },
+    });
+  });
+
+  test('supports a path with a trailing slash', () => {
+    expect(
+      customRouter.serve({
+        path: 'api/v1/Risc/',
+        method: 'PUT',
+      }).params,
+    ).toEqual({
+      id: 'v1',
+      uid: 'Risc',
+    });
+  });
+
+  test('supports route definitions without leading slashes', () => {
+    const router = createRouter([
+      {
+        path: 'users/:id',
+        handler: { body: 'user' },
+      },
+    ]);
+
+    expect(
+      router.serve({
+        path: '/users/42',
+      }).params,
+    ).toEqual({ id: '42' });
+  });
+});
+describe('Public API', () => {
+  const apiRoutes = [
+    {
+      path: '/users/long/:id',
+      method: 'POST',
+      handler: { body: 'handler1' },
+      constraints: { id: '\\d+' },
+    },
+  ];
+
+  test('supports direct requests with two arguments', () => {
+    expect(
+      createRouter(apiRoutes, {
+        path: 'users/long/1',
+        method: 'POST',
+      }),
+    ).toEqual({
+      path: 'users/long/1',
+      method: 'POST',
+      handler: { body: 'handler1' },
+      params: { id: '1' },
+    });
+  });
+
+  test('throws for an invalid direct request', () => {
+    expect(() =>
+      createRouter(apiRoutes, {
+        path: 'users/long/abc',
+        method: 'POST',
+      }),
+    ).toThrow();
   });
 });

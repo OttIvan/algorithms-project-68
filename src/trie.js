@@ -6,7 +6,7 @@ const createNode = () => ({
   routes: [],
 });
 
-const splitPath = (path) => (path === '/' ? [] : path.split('/').slice(1));
+const splitPath = (path) => path.split('/').filter(Boolean);
 
 export const buildTree = (routes) => {
   const root = createNode();

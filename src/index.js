@@ -1,6 +1,6 @@
 import { buildTree, findRoute } from './trie.js';
 
-export default function createRouter(routes) {
+export default function createRouter(routes, initialRequest) {
   const tree = buildTree(routes);
 
   const serve = (request) => {
@@ -33,6 +33,10 @@ export default function createRouter(routes) {
       method,
     };
   };
+
+  if (initialRequest !== undefined) {
+    return serve(initialRequest);
+  }
 
   return { serve };
 }
